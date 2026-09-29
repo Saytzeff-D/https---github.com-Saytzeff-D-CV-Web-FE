@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Box, Typography, Chip, CircularProgress } from "@mui/material";
-import { LocationOnOutlined, AccessTime } from "@mui/icons-material";
+import { Box, Typography, Chip, CircularProgress, Button } from "@mui/material";
+import { LocationOnOutlined, AccessTime, KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import axios from "axios";
@@ -14,8 +14,9 @@ import PropertySidebarBooking from "./components/PropertySidebarBooking";
 import PropertyLocationAndTrust from "./components/PropertyLocationAndTrust";
 import Navbar from "../../../components/Navbar";
 
-// Import your unused PropertyNotFound component
-import PropertyNotFound from "./components/PropertyNotFound"; // <-- Update this import path to match your file location
+import PropertyNotFound from "./components/PropertyNotFound";
+
+const DESCRIPTION_LIMIT = 320; // Reasonable character cutoff
 
 const PropertyDetailsMain = () => {
   const { id } = useParams();  
@@ -24,6 +25,7 @@ const PropertyDetailsMain = () => {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [property, setProperty] = useState(null);
+  const [showFullDescription, setShowFullDescription] = useState(false);
 
   useEffect(() => {
     if (!id) {
@@ -35,7 +37,6 @@ const PropertyDetailsMain = () => {
     try {
       const realId = decodePropertyId(id);
 
-      // If the ID was tampered with and decodePropertyId returned null/undefined/NaN
       if (!realId || isNaN(Number(realId))) {
         setNotFound(true);
         setLoading(false);
@@ -56,7 +57,6 @@ const PropertyDetailsMain = () => {
       setNotFound(false);
       
       const res = await axios.get(`${uri}property/${propertyId}`);
-
       const propData = res.data?.data || res.data;
 
       if (!propData) {
@@ -66,20 +66,12 @@ const PropertyDetailsMain = () => {
       }
     } catch (err) {
       console.error("Failed to load property details:", err);
-
-      // 404 (Not Found), 400 (Bad Request), or 422 (Unprocessable) -> Trigger Not Found
-      if (err.response?.status === 404 || err.response?.status === 400 || err.response?.status === 422) {
-        setNotFound(true);        
-      } else {
-        // Other unexpected errors (e.g. 500 server down) can also route to not-found
-        setNotFound(true);
-      }
+      setNotFound(true);
     } finally {
       setLoading(false);
     }
   };
 
-  // 1. Loading State
   if (loading) {
     return (
       <Box sx={{ minHeight: "100vh", bgcolor: "#FFFFFF" }}>
@@ -91,7 +83,6 @@ const PropertyDetailsMain = () => {
     );
   }
 
-  // 2. Tampered ID or Property Not Found
   if (notFound || !property) {
     return (
       <Box sx={{ minHeight: "100vh", bgcolor: "#FAFBFC" }}>
@@ -101,12 +92,21 @@ const PropertyDetailsMain = () => {
     );
   }
 
-  // 3. Regular Property Details
   const type = (property?.type || "").toLowerCase().trim();
   const isHotel = type === "hotel";
   const isEventCenter = type === "event_center" || type === "event center";
 
   const descriptionTitle = isEventCenter ? "Venue Description" : "Description";
+
+  // Description text resolution & character count
+  const rawDescriptionText =
+    property?.description ||
+    property?.about ||
+    `${property?.name} is designed to cater to sophisticated gatherings and quality living. Located in a prime area, it combines aesthetics, security, and professional management.`;
+
+  // Strip potential HTML tags to measure raw length accurately
+  const plainText = rawDescriptionText.replace(/<[^>]+>/g, "");
+  const isLongDescription = plainText.length > DESCRIPTION_LIMIT;
 
   return (
     <Box
@@ -168,26 +168,58 @@ const PropertyDetailsMain = () => {
 
           {isHotel && <HotelRoomTypesSection rooms={property.room_types} />}
 
+          {/* Description Block with See More Toggle */}
           <Box sx={{ mb: 4 }}>
             <Typography variant="h6" sx={{ fontWeight: 800, color: "#0F172A", fontSize: "16px", mb: 2 }}>
               {descriptionTitle}
             </Typography>
+
             <Box
               sx={{
                 p: isEventCenter ? 3 : 0,
                 borderRadius: isEventCenter ? "16px" : 0,
                 border: isEventCenter ? "1px solid #E2E8F0" : "none",
                 bgcolor: isEventCenter ? "#FAFAFA" : "transparent",
-                "& p": { m: 0, mb: 1, fontSize: "13px", color: "#475569", lineHeight: 1.7 },
               }}
             >
-              {property?.about ? (
-                <div dangerouslySetInnerHTML={{ __html: property.about }} />
+              {property?.description ? (
+                <div>
+                  {showFullDescription || !isLongDescription ? (
+                    <div
+                      dangerouslySetInnerHTML={{ __html: property.description }}
+                      style={{ fontSize: "13.5px", color: "#475569", lineHeight: 1.7 }}
+                    />
+                  ) : (
+                    <Typography variant="body2" sx={{ color: "#475569", fontSize: "13.5px", lineHeight: 1.7 }}>
+                      {plainText.slice(0, DESCRIPTION_LIMIT)}...
+                    </Typography>
+                  )}
+                </div>
               ) : (
-                <Typography variant="body2" sx={{ color: "#64748B", fontSize: "13px", lineHeight: 1.7 }}>
-                  {property?.description ||
-                    `${property?.name} is designed to cater to sophisticated gatherings and quality living. Located in a prime area, it combines aesthetics, security, and professional management.`}
+                <Typography variant="body2" sx={{ color: "#475569", fontSize: "13.5px", lineHeight: 1.7 }}>
+                  {showFullDescription || !isLongDescription
+                    ? rawDescriptionText
+                    : `${plainText.slice(0, DESCRIPTION_LIMIT)}...`}
                 </Typography>
+              )}
+
+              {isLongDescription && (
+                <Button
+                  variant="text"
+                  onClick={() => setShowFullDescription((prev) => !prev)}
+                  endIcon={showFullDescription ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
+                  sx={{
+                    color: "#017E53",
+                    fontWeight: 700,
+                    fontSize: "12.5px",
+                    textTransform: "none",
+                    p: 0,
+                    mt: 1,
+                    "&:hover": { bgcolor: "transparent", color: "#016744" },
+                  }}
+                >
+                  {showFullDescription ? "See less" : "See more"}
+                </Button>
               )}
             </Box>
           </Box>

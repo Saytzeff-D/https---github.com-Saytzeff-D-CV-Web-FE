@@ -125,14 +125,7 @@ const PropertyListingCard = ({ property }) => {
   const statusRibbon = getStatusRibbon(property);
 
   // Price resolution
-  const resolvedPrice =
-    category === "rent" && Number(price_per_year) > 0
-      ? price_per_year
-      : category === "shortlet" && Number(price_per_night) > 0
-      ? price_per_night
-      : type === "event_center" && Number(price_per_day) > 0
-      ? price_per_day
-      : total_price ?? base_price ?? 0;
+  const resolvedPrice = base_price;
 
   const displayPrice = formatNgn(resolvedPrice);
 

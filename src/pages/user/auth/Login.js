@@ -18,7 +18,9 @@ const Login = () => {
 
   // Replace this with your actual agent subdomain endpoint URL
   const AGENT_SUBDOMAIN_URL = "https://agent.cvproperties.co"; 
-  const from = location.state?.returnUrl || "/user";
+  const searchParams = new URLSearchParams(location.search);
+  const redirectParam = searchParams.get("redirect");
+  const from = location.state?.returnUrl || redirectParam || "/user";
 
   useEffect(() => {    
     const params = new URLSearchParams(location.search);

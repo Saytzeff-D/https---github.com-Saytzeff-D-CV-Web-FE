@@ -11,18 +11,24 @@ import {
   BookmarkBorder,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import { encodePropertyId } from "../../../../utils/idObfuscator";
 
 const formatNgn = (val) => `₦${Math.round(Number(val || 0)).toLocaleString("en-NG")}`;
 
 const PropertySidebarBooking = ({ property }) => {
   const type = (property?.type || "").toLowerCase().trim();
-  const price = property?.total_price || property?.base_price || 500000;
+  const price = property?.base_price
   const navigate = useNavigate()
-  const cautionFee = property?.caution_fee || property?.caution_deposit || property?.security_deposit || 150000;
-
+  const cautionFee = property?.caution_fee || property?.caution_deposit || property?.security_deposit;
+  const defaultText = encodeURIComponent(
+    `Hello, I am interested in inquiring about "${property?.name || "your listing"}" on CV Properties.`
+  );
   const ownerName = [property?.owner_firstname, property?.owner_lastname].filter(Boolean).join(" ") || "Segun Arinze";
   const ownerAvatar = property?.owner_avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100";
 
+  const handleCheckoutClick = () => {
+    navigate(`/property/${encodePropertyId(property.id)}/checkout`);
+  };
   // 1. HOTEL TOP BUTTON ONLY VIEW
   if (type === "hotel") {
     return (
@@ -88,6 +94,7 @@ const PropertySidebarBooking = ({ property }) => {
           </Button>
 
           <Button
+            onClick={()=> handleCheckoutClick()}
             fullWidth
             variant="outlined"
             startIcon={<BookmarkBorder />}
@@ -108,6 +115,7 @@ const PropertySidebarBooking = ({ property }) => {
 
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.2, mb: 3 }}>
             <Button
+              disabled={!property?.inspection_fee || Number(property?.inspection_fee) == 0}
               variant="outlined"
               startIcon={<SearchOutlined sx={{ fontSize: 16 }} />}
               sx={{ color: "#334155", borderColor: "#E2E8F0", fontWeight: 700, fontSize: "12px", borderRadius: "10px", py: 1, textTransform: "none", bgcolor: "#F8FAFC" }}
@@ -115,6 +123,7 @@ const PropertySidebarBooking = ({ property }) => {
               Book Inspection
             </Button>
             <Button
+              onClick={()=> window.open(`https://wa.me/${property.phone_number}?text=${defaultText}`, "_blank")}
               variant="outlined"
               startIcon={<CallOutlined sx={{ fontSize: 16 }} />}
               sx={{ color: "#334155", borderColor: "#E2E8F0", fontWeight: 700, fontSize: "12px", borderRadius: "10px", py: 1, textTransform: "none", bgcolor: "#F8FAFC" }}
@@ -129,7 +138,7 @@ const PropertySidebarBooking = ({ property }) => {
               <Avatar src={ownerAvatar} sx={{ width: 42, height: 42, borderRadius: "10px" }} />
               <div>
                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#0F172A", fontSize: "13px" }}>
-                  Venue Manager
+                  {ownerName}
                 </Typography>
                 <Typography variant="caption" sx={{ color: "#64748B", fontSize: "11px" }}>
                   <span style={{ color: "#017E53", fontWeight: 700 }}>● Online</span> - Typical reply: 15 mins
@@ -203,6 +212,7 @@ const PropertySidebarBooking = ({ property }) => {
 
         <Button
           fullWidth
+          disabled={!property?.inspection_fee || Number(property?.inspection_fee) == 0}
           variant="contained"
           sx={{
             bgcolor: "#045335",
@@ -223,6 +233,7 @@ const PropertySidebarBooking = ({ property }) => {
         <Button
           fullWidth
           variant="outlined"
+          onClick={()=> handleCheckoutClick()}
           sx={{
             color: "#0F172A",
             borderColor: "#E2E8F0",

@@ -30,6 +30,7 @@ import { createTheme, ThemeProvider } from "@mui/material/styles";
 import ServerDown from './pages/ServerDown';
 import PropertyCatalogMain from './pages/properties/catalog/PropertyCatalogMain';
 import PropertyDetailsMain from './pages/properties/details/PropertyDetailsMain';
+import PropertyCheckoutPayment from './pages/properties/checkout/PropertyCheckoutPayment';
 
 // GLOBAL INTERCEPTOR FOR DIRECT AXIOS CALLS
 axios.interceptors.response.use(
@@ -97,7 +98,8 @@ function App() {
           <Route path='/user/saved-searches' element={<MyFavoritesPage />} />
           <Route path='/user/profile' element={<EditProfile />} />
           <Route path='/user/transactions' element={<TransactionHistory />} />
-        </Route>        
+        </Route>    
+        <Route path='/property/:id/checkout' element={<PropertyCheckoutPayment />} />    
         <Route path='*' element={<NotFound />} />
         <Route path='/server-down' element={<ServerDown />} />
       </Routes>

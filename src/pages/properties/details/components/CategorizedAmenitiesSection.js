@@ -1,5 +1,5 @@
-import React from "react";
-import { Box, Typography } from "@mui/material";
+import React, { useState } from "react";
+import { Box, Typography, Button } from "@mui/material";
 import {
   LightbulbOutlined,
   WaterDropOutlined,
@@ -20,6 +20,8 @@ import {
   SpeakerOutlined,
   BathtubOutlined,
   LocalBarOutlined,
+  KeyboardArrowDown,
+  KeyboardArrowUp,
 } from "@mui/icons-material";
 
 // Categorization keyword rules
@@ -103,13 +105,11 @@ const categorizeAmenities = (items) => {
     }
   });
 
-  // Filter out categories that have no items
-  return Object.entries(groups)
-    .filter(([_, groupItems]) => groupItems.length > 0)
-    .map(([category, groupItems]) => ({ category, items: groupItems }));
+  return groups;
 };
 
 const CategorizedAmenitiesSection = ({ property }) => {
+  const [showOther, setShowOther] = useState(false);
   const rawList = property?.amenities || [];
   const type = (property?.type || "").toLowerCase().trim();
 
@@ -118,7 +118,6 @@ const CategorizedAmenitiesSection = ({ property }) => {
     .map((item) => (typeof item === "string" ? item.trim() : item?.name?.trim()))
     .filter(Boolean);
 
-  // Return nothing or clean notice if the API sends empty array
   if (stringAmenities.length === 0) {
     return null;
   }
@@ -128,7 +127,14 @@ const CategorizedAmenitiesSection = ({ property }) => {
       ? "Event Facilities & Amenities"
       : "Amenities & Features";
 
-  const groupedAmenities = categorizeAmenities(stringAmenities);
+  const groupedMap = categorizeAmenities(stringAmenities);
+
+  // Primary categories that contain items
+  const mainCategories = ["COMFORT & LIVING", "SAFETY & UTILITIES", "ACCESS & RECREATION"]
+    .map((cat) => ({ category: cat, items: groupedMap[cat] || [] }))
+    .filter((group) => group.items.length > 0);
+
+  const otherItems = groupedMap["OTHER AMENITIES"] || [];
 
   return (
     <Box sx={{ mb: 4 }}>
@@ -136,18 +142,19 @@ const CategorizedAmenitiesSection = ({ property }) => {
         {title} ({stringAmenities.length})
       </Typography>
 
+      {/* Main Categories Grid */}
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: {
             xs: "1fr",
-            sm: groupedAmenities.length > 1 ? "repeat(2, 1fr)" : "1fr",
-            md: groupedAmenities.length >= 3 ? "repeat(3, 1fr)" : `repeat(${groupedAmenities.length}, 1fr)`,
+            sm: mainCategories.length > 1 ? "repeat(2, 1fr)" : "1fr",
+            md: mainCategories.length >= 3 ? "repeat(3, 1fr)" : `repeat(${mainCategories.length}, 1fr)`,
           },
           gap: 3,
         }}
       >
-        {groupedAmenities.map((group, idx) => (
+        {mainCategories.map((group, idx) => (
           <Box key={idx}>
             <Typography
               variant="caption"
@@ -192,6 +199,66 @@ const CategorizedAmenitiesSection = ({ property }) => {
           </Box>
         ))}
       </Box>
+
+      {/* Other Amenities Toggle & Section */}
+      {otherItems.length > 0 && (
+        <Box sx={{ mt: 3, pt: 2, borderTop: "1px solid #F1F5F9" }}>
+          <Button
+            variant="text"
+            onClick={() => setShowOther((prev) => !prev)}
+            endIcon={showOther ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
+            sx={{
+              color: "#017E53",
+              fontWeight: 700,
+              fontSize: "13px",
+              textTransform: "none",
+              p: 0,
+              mb: showOther ? 2 : 0,
+              "&:hover": { bgcolor: "transparent" },
+            }}
+          >
+            {showOther
+              ? "Hide other amenities"
+              : `Show other amenities (${otherItems.length})`}
+          </Button>
+
+          {showOther && (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" },
+                gap: 1.5,
+                mt: 1,
+              }}
+            >
+              {otherItems.map((itemName, i) => (
+                <Box key={i} sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
+                  <Box
+                    sx={{
+                      color: "#64748B",
+                      display: "flex",
+                      alignItems: "center",
+                      "& svg": { fontSize: 18 },
+                    }}
+                  >
+                    {getAmenityIcon(itemName)}
+                  </Box>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {itemName}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+      )}
     </Box>
   );
 };

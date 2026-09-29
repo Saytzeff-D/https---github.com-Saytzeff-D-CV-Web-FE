@@ -4,6 +4,7 @@ const initState = {
         firstname: '',
         lastname: '',
         id: '',
+        role: ''
     }
 }
 
